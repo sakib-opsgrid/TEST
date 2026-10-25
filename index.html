@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OpsHub · Service Assurance — Infozillion Teletech</title>
-<link rel="icon" href="assets/infozillion-logo.png">
+<link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png">
+<link rel="icon" type="image/x-icon" sizes="any" href="assets/favicon.ico">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -237,7 +239,7 @@ body.view-tool .btn-outline{display:inline-flex}
       <div class="avatar">SA</div>
       <div class="u-meta">
         <div class="u-name">SA Team</div>
-        <div class="u-sub">OpsHub v4.0.0</div>
+        <div class="u-sub">OpsHub v5.0.0</div>
       </div>
       <button class="u-btn" id="scBtnSide" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-ic="keyboard"></i></button>
     </div>
@@ -328,7 +330,7 @@ body.view-tool .btn-outline{display:inline-flex}
               <div class="kv"><span class="k">Team:</span><span class="v">Service Assurance</span></div>
               <div class="kv"><span class="k">Organization:</span><span class="v">Infozillion Teletech BD</span></div>
               <div class="kv"><span class="k">Shift:</span><span class="v" id="kvShift">—</span></div>
-              <div class="kv"><span class="k">Hub version:</span><span class="v">v4.0.0</span></div>
+              <div class="kv"><span class="k">Hub version:</span><span class="v">v5.0.0</span></div>
               <div class="kv"><span class="k">Last used tool:</span><span class="v" id="kvLast">—</span></div>
               <div class="kv"><span class="k">Data processing:</span><span class="v ok"><i data-ic="check-circle"></i>In-browser</span></div>
               <button class="btn-wide" id="scWide" type="button">Keyboard Shortcuts</button>
@@ -360,7 +362,7 @@ body.view-tool .btn-outline{display:inline-flex}
 
 <script>
 /* ═══════════════════════════════════════════════════════════
-   OpsHub v4.0.0 — hub shell
+   OpsHub v5.0.0 — hub shell
    ═══════════════════════════════════════════════════════════ */
 const TOOLS = [
   { key:'daily',   name:'Daily Shift Report',   tag:'9xxx · 1xxx · HTTP · DLR · Delay',  ver:'v2.9.0', path:'daily_report/index.html',     icon:'file-text',    color:'#1A6B3C', soft:'#E8F5EE',
@@ -569,14 +571,32 @@ function updateLastUsed(){
   $('kvLast').textContent = best ? `${best.t.name} · ${timeAgo(best.ts)}` : '—';
 }
 
+/* ── automatic shift detection (local device time) ──
+   Morning 08:00–16:00 · Swing 14:00–21:45 · Night 21:45–08:00
+   14:00–16:00 is the Morning/Swing handover overlap, so both are shown. */
+const SHIFTS = [
+  { name:'Morning Shift', start:8*60,       end:16*60,        range:'08:00 – 16:00' },
+  { name:'Swing Shift',   start:14*60,      end:21*60 + 45,   range:'14:00 – 21:45' },
+  { name:'Night Shift',   start:21*60 + 45, end:8*60,         range:'21:45 – 08:00' },
+];
+function getShift(d){
+  d = d || new Date();
+  const m = d.getHours() * 60 + d.getMinutes();
+  const act = SHIFTS.filter(s => s.start < s.end ? (m >= s.start && m < s.end) : (m >= s.start || m < s.end));
+  if (act.length > 1) {
+    const until = Math.min(...act.map(s => s.end));
+    return { label: act.map(s => s.name.replace(' Shift','')).join(' + ') + ' Shift', caption: `Overlap until ${pad2(Math.floor(until/60))}:${pad2(until%60)}`, overlap: true };
+  }
+  return { label: act[0].name, caption: act[0].range, overlap: false };
+}
+
 function updateClock(){
   const n = new Date();
-  const h = n.getHours();
-  const shift = (h >= 8 && h < 20) ? 'Day Shift' : 'Night Shift';
-  $('stTime').textContent = `${pad2(h)}:${pad2(n.getMinutes())}:${pad2(n.getSeconds())}`;
-  $('stShift').textContent = shift;
-  $('shiftPill').textContent = shift;
-  $('kvShift').textContent = shift;
+  const sh = getShift(n);
+  $('stTime').textContent = `${pad2(n.getHours())}:${pad2(n.getMinutes())}:${pad2(n.getSeconds())}`;
+  $('stShift').textContent = `${sh.label} · ${sh.caption}`;
+  $('shiftPill').textContent = sh.label;
+  $('kvShift').textContent = sh.label;
   $('dateText').textContent = n.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
   const y = new Date(n); y.setDate(y.getDate() - 1);
   $('stReport').textContent = `${pad2(y.getDate())} ${MON[y.getMonth()]} ${y.getFullYear()}`;
