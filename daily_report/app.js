@@ -1463,7 +1463,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    Fixed field (bottom-right). Clicking it opens the saved-names list; a new name can simply be typed.
    Enter / leaving the field commits the name (a name is never saved twice) and fills every report.
    Typing never opens or filters a list, and nothing opens on page load.                          */
-const REPORTER_NAMES=['Rizvi','Najmaz Sakib','Apu','Nayeem','Ferdous','Moshaid','Nazmul','Borhan','Shuvo','Imtiaj','Rahim','Mamun'];
+const REPORTER_NAMES=['Rizvi','Apu','Ferdous','Moshaid','Nazmul','Borhan','Shuvo','Imtiaj','Rahim','Mamun'];
 const ALL_REPORTER_FIELD_IDS=[
   '9mno-reporter','9iptsp-reporter',
   '1mno-reporter','1iptsp-reporter',
@@ -1473,6 +1473,8 @@ const ALL_REPORTER_FIELD_IDS=[
 ];
 const PREP_KEY_NAMES='opshub_prepared_by_names';   // names added by users (the built-in list above is unchanged)
 const PREP_KEY_SELECTED='opshub_prepared_by';      // last selected name
+const PREP_KEY_VER='opshub_prepared_by_v';          // storage version (2 = removed names purged)
+const PREP_RETIRED=['najmaz sakib','nayeem'];        // deleted from the list
 let prepCustomNames=[];
 let prepActive=-1;
 
@@ -1526,11 +1528,20 @@ function initPreparedBy(){
   const fab=document.getElementById('prepFab'), input=document.getElementById('global-reporter'), list=document.getElementById('prepList');
   if(!fab||!input||!list) return;
   // restore saved names + the previously selected name (empty on first use)
+  const migrate=prepStore('get',PREP_KEY_VER)!=='2';
   try{
     const raw=prepStore('get',PREP_KEY_NAMES);
-    if(raw){ const arr=JSON.parse(raw); if(Array.isArray(arr)) arr.forEach(n=>{ n=prepNorm(n); if(n&&!prepFind(n)) prepCustomNames.push(n); }); }
+    if(raw){ const arr=JSON.parse(raw); if(Array.isArray(arr)) arr.forEach(n=>{
+      n=prepNorm(n); if(!n||prepFind(n)) return;
+      if(migrate&&PREP_RETIRED.indexOf(n.toLowerCase())>-1) return;   // removed name saved by an older version
+      prepCustomNames.push(n);
+    }); }
   }catch(e){}
-  const last=prepNorm(prepStore('get',PREP_KEY_SELECTED)||'');
+  let last=prepNorm(prepStore('get',PREP_KEY_SELECTED)||'');
+  if(migrate){
+    if(PREP_RETIRED.indexOf(last.toLowerCase())>-1){ last=''; prepStore('del',PREP_KEY_SELECTED); }
+    prepStore('set',PREP_KEY_NAMES,JSON.stringify(prepCustomNames)); prepStore('set',PREP_KEY_VER,'2');
+  }
   if(last) input.value=prepFind(last)||last;
   prepSyncReports();
 
