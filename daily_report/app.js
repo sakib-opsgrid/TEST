@@ -139,6 +139,7 @@ function switchTab(id,el){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('panel-'+id).classList.add('active');
   el.classList.add('active');
+  document.body.classList.toggle('on-backup',id==='backup');   // Prepared By is not needed on Drive Backup
   if(id==='4xx5xx') refreshHTTP();
   if(id==='backup') refreshBackup();
 }
@@ -608,7 +609,7 @@ function buildScreenshot1(prefix){
 // ═══════════════════════════════════════════════════════════════════
 // 4XX / 5XX HTTP
 // ═══════════════════════════════════════════════════════════════════
-const HTTP_SOURCES=["GP","RB","BL","TT","ADN","FN","MN","BR","RT","AIT","MTN","PRM","RCO","BN","WBL","RDT","BOS","BTC","LNK","ICO","AGI","ICC","RGI"];
+const HTTP_SOURCES=["GP","RB","BL","TT","ADN","FN","MN","BR","RT","AIT","MTN","PRM","RCO","BN","WBL","RDT","BOS","BTC","LNK","ICO","AGI","ICC","RGI","TIL"];
 const HTTP_CODES=["400","401","402","403","404","500","501","502","503","504"];
 
 function buildHTTPSources(){
@@ -1270,7 +1271,6 @@ function resetDelay(which){
   document.getElementById(`delay-toHint-${which}`).textContent='auto from CSV';
   const zone=document.getElementById(`zone-delay${which}`);if(zone)zone.classList.remove('loaded');
   const status=document.getElementById(`status-delay${which}`);if(status){status.textContent='';status.className='upload-status';}
-  const rep=document.getElementById(`delay-fReporter-${which}`);if(rep)rep.value='Rizvi';
   showDelayScreen(which,'upload');
 }
 
@@ -1435,9 +1435,7 @@ function resetAll(btn){
     const bn=document.getElementById(`${p}-btn-n`);if(bn)bn.className='st-btn normal-on';
     const bi=document.getElementById(`${p}-btn-i`);if(bi)bi.className='st-btn';
     const box=document.getElementById(`${p}-issue-box`);if(box)box.style.display='none';
-    const rep=document.getElementById(`${p}-reporter`);if(rep)rep.value='Rizvi';
   });
-  const globalRep=document.getElementById('global-reporter');if(globalRep)globalRep.value='Rizvi';
   // File inputs
   document.querySelectorAll('input[type=file]').forEach(f=>{f.value='';});
   // Backup
@@ -1458,89 +1456,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   refreshHTTP();
   initDelay();
   initUploadZoneDragDrop();
-  initAllReporterAutocompletes();
+  initPreparedBy();
 });
 
-/* ── Reporter name autocomplete ──────────────────────────────────── */
+/* ── Prepared By — one global name for every report tab ───────────────────────
+   Fixed field (bottom-right). Clicking it opens the saved-names list; a new name can simply be typed.
+   Enter / leaving the field commits the name (a name is never saved twice) and fills every report.
+   Typing never opens or filters a list, and nothing opens on page load.                          */
 const REPORTER_NAMES=['Rizvi','Najmaz Sakib','Apu','Nayeem','Ferdous','Moshaid','Nazmul','Borhan','Shuvo','Imtiaj','Rahim','Mamun'];
-
-function initReporterAutocomplete(inputId){
-  const input=document.getElementById(inputId);
-  if(!input) return;
-
-  let wrap=input.parentElement;
-  if(!wrap.classList.contains('autocomplete-wrap')){
-    wrap=document.createElement('div');
-    wrap.className='autocomplete-wrap';
-    input.parentNode.insertBefore(wrap,input);
-    wrap.appendChild(input);
-  }
-  const list=document.createElement('div');
-  list.className='autocomplete-list';
-  wrap.appendChild(list);
-
-  let activeIdx=-1;
-
-  function renderList(matches){
-    activeIdx=-1;
-    list.innerHTML=matches.map(n=>`<div class="autocomplete-item" data-name="${esc(n)}">${esc(n)}</div>`).join('');
-    list.style.display=matches.length?'block':'none';
-  }
-
-  input.addEventListener('input',()=>{
-    const v=input.value.trim().toLowerCase();
-    if(!v){ list.style.display='none'; return; }
-    renderList(REPORTER_NAMES.filter(n=>n.toLowerCase().includes(v)));
-  });
-
-  input.addEventListener('focus',()=>{
-    if(input.value.trim()) renderList(REPORTER_NAMES.filter(n=>n.toLowerCase().includes(input.value.trim().toLowerCase())));
-  });
-
-  input.addEventListener('keydown',e=>{
-    const items=[...list.querySelectorAll('.autocomplete-item')];
-    if(!items.length || list.style.display==='none') return;
-    if(e.key==='ArrowDown'){
-      e.preventDefault();
-      activeIdx=Math.min(activeIdx+1,items.length-1);
-      items.forEach((it,i)=>it.classList.toggle('active',i===activeIdx));
-      items[activeIdx].scrollIntoView({block:'nearest'});
-    } else if(e.key==='ArrowUp'){
-      e.preventDefault();
-      activeIdx=Math.max(activeIdx-1,0);
-      items.forEach((it,i)=>it.classList.toggle('active',i===activeIdx));
-      items[activeIdx].scrollIntoView({block:'nearest'});
-    } else if(e.key==='Enter'){
-      if(activeIdx>=0 && items[activeIdx]){
-        e.preventDefault();
-        input.value=items[activeIdx].dataset.name;
-        input.dispatchEvent(new Event('input',{bubbles:true}));
-        list.style.display='none';
-      } else if(items.length===1){
-        e.preventDefault();
-        input.value=items[0].dataset.name;
-        input.dispatchEvent(new Event('input',{bubbles:true}));
-        list.style.display='none';
-      }
-    } else if(e.key==='Escape'){
-      list.style.display='none';
-    }
-  });
-
-  list.addEventListener('mousedown',e=>{
-    const item=e.target.closest('.autocomplete-item');
-    if(item){
-      input.value=item.dataset.name;
-      input.dispatchEvent(new Event('input',{bubbles:true}));
-      list.style.display='none';
-    }
-  });
-
-  input.addEventListener('blur',()=>{
-    setTimeout(()=>{ list.style.display='none'; },150);
-  });
-}
-
 const ALL_REPORTER_FIELD_IDS=[
   '9mno-reporter','9iptsp-reporter',
   '1mno-reporter','1iptsp-reporter',
@@ -1548,24 +1471,96 @@ const ALL_REPORTER_FIELD_IDS=[
   'dlrmno-reporter','dlriptsp-reporter',
   'delay-fReporter-mno','delay-fReporter-iptsp'
 ];
+const PREP_KEY_NAMES='opshub_prepared_by_names';   // names added by users (the built-in list above is unchanged)
+const PREP_KEY_SELECTED='opshub_prepared_by';      // last selected name
+let prepCustomNames=[];
+let prepActive=-1;
 
-function initAllReporterAutocompletes(){
-  initReporterAutocomplete('global-reporter');
-  initGlobalReporterSync();
+function prepStore(op,key,val){
+  try{
+    if(op==='get') return localStorage.getItem(key);
+    if(op==='set') localStorage.setItem(key,val);
+    if(op==='del') localStorage.removeItem(key);
+  }catch(e){}                                         // storage blocked (e.g. file://) — works for this session only
+  return null;
 }
+function prepNorm(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); }
+function prepSavedNames(){ return REPORTER_NAMES.concat(prepCustomNames); }
+function prepFind(name){
+  const k=prepNorm(name).toLowerCase();
+  return prepSavedNames().filter(n=>n.toLowerCase()===k)[0]||null;
+}
+function prepSyncReports(){                           // every report reads its own hidden field — keep them all identical
+  const input=document.getElementById('global-reporter'); if(!input) return;
+  const v=prepNorm(input.value);
+  ALL_REPORTER_FIELD_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) el.value=v; });
+}
+function prepCommit(){
+  const input=document.getElementById('global-reporter'); let v=prepNorm(input.value);
+  if(!v){ input.value=''; prepStore('del',PREP_KEY_SELECTED); prepSyncReports(); return ''; }
+  const hit=prepFind(v);
+  if(hit){ v=hit; }                                   // existing name (any case/spacing) → reuse it, never duplicate
+  else{ prepCustomNames.push(v); prepStore('set',PREP_KEY_NAMES,JSON.stringify(prepCustomNames)); }
+  input.value=v; prepStore('set',PREP_KEY_SELECTED,v); prepSyncReports();
+  return v;
+}
+function prepRender(){
+  const cur=prepNorm(document.getElementById('global-reporter').value).toLowerCase();
+  document.getElementById('prepList').innerHTML=prepSavedNames().map(n=>{
+    const sel=n.toLowerCase()===cur;
+    return `<div class="prep-item${sel?' selected':''}" role="option" aria-selected="${sel}" data-name="${esc(n)}"><span>${esc(n)}</span>${sel?'<span class="prep-tick">✓</span>':''}</div>`;
+  }).join('');
+  prepActive=-1;
+}
+function prepOpen(){
+  prepRender();
+  document.getElementById('prepFab').classList.add('open');
+  document.getElementById('global-reporter').setAttribute('aria-expanded','true');
+}
+function prepClose(){
+  document.getElementById('prepFab').classList.remove('open');
+  document.getElementById('global-reporter').setAttribute('aria-expanded','false');
+  prepActive=-1;
+}
+function initPreparedBy(){
+  const fab=document.getElementById('prepFab'), input=document.getElementById('global-reporter'), list=document.getElementById('prepList');
+  if(!fab||!input||!list) return;
+  // restore saved names + the previously selected name (empty on first use)
+  try{
+    const raw=prepStore('get',PREP_KEY_NAMES);
+    if(raw){ const arr=JSON.parse(raw); if(Array.isArray(arr)) arr.forEach(n=>{ n=prepNorm(n); if(n&&!prepFind(n)) prepCustomNames.push(n); }); }
+  }catch(e){}
+  const last=prepNorm(prepStore('get',PREP_KEY_SELECTED)||'');
+  if(last) input.value=prepFind(last)||last;
+  prepSyncReports();
 
-/* ── Global "Prepared By" — typing/selecting here fills every report's reporter field ── */
-function initGlobalReporterSync(){
-  const global=document.getElementById('global-reporter');
-  if(!global) return;
-  const sync=()=>{
-    ALL_REPORTER_FIELD_IDS.forEach(id=>{
-      const el=document.getElementById(id);
-      if(el) el.value=global.value;
-    });
-  };
-  global.addEventListener('input',sync);
-  sync();
+  const pick=el=>{ input.value=el.getAttribute('data-name'); prepCommit(); prepClose(); };
+  input.addEventListener('click',()=>{ fab.classList.contains('open')?prepClose():prepOpen(); });
+  input.addEventListener('input',()=>{ if(fab.classList.contains('open')) prepClose(); prepSyncReports(); });
+  input.addEventListener('keydown',e=>{
+    const open=fab.classList.contains('open');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      if(!open) prepOpen();
+      const items=[].slice.call(list.querySelectorAll('.prep-item')); if(!items.length) return;
+      prepActive=e.key==='ArrowDown'?(prepActive+1)%items.length:(prepActive<=0?items.length-1:prepActive-1);
+      items.forEach((it,i)=>it.classList.toggle('active',i===prepActive));
+      if(items[prepActive].scrollIntoView) items[prepActive].scrollIntoView({block:'nearest'});
+    }else if(e.key==='Enter'){
+      e.preventDefault();
+      const items=[].slice.call(list.querySelectorAll('.prep-item'));
+      if(open&&prepActive>-1&&items[prepActive]) pick(items[prepActive]); else { prepCommit(); prepClose(); }
+      input.blur();
+    }else if(e.key==='Escape'){
+      if(open){ e.preventDefault(); prepClose(); }
+    }
+  });
+  input.addEventListener('blur',()=>{ prepCommit(); prepClose(); });
+  list.addEventListener('mousedown',e=>{                // keep focus in the field while choosing
+    e.preventDefault();
+    const it=e.target.closest?e.target.closest('.prep-item'):null; if(it) pick(it);
+  });
+  document.addEventListener('mousedown',e=>{ if(!fab.contains(e.target)) prepClose(); });
 }
 
 /* ── Generic drag-and-drop for all .upload-zone boxes (9xxx, 1xxx, 4xx/5xx HTTP, DLR) ── */

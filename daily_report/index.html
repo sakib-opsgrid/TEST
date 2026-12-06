@@ -66,11 +66,13 @@
   <button class="tab-btn" onclick="switchTab('backup',this)">Drive Backup</button>
 </nav>
 
-<!-- GLOBAL PREPARED BY — fills all 9 reporter fields across tabs -->
-<div style="max-width:1100px;margin:0 auto;padding:10px 24px 0;">
-  <div style="display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;">
-    <label style="font-family:var(--font-mono);font-size:0.68rem;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-tertiary);white-space:nowrap;">Prepared By <span style="font-weight:400;opacity:0.7;">(all reports)</span></label>
-    <input class="field-input" type="text" id="global-reporter" value="Rizvi" placeholder="Type a name — fills every report's Prepared By" style="flex:1;max-width:280px;">
+<!-- PREPARED BY — one global name for every report tab (fixed, bottom-right; hidden on Drive Backup) -->
+<div class="prep-fab" id="prepFab">
+  <label class="prep-label" for="global-reporter">Prepared By</label>
+  <div class="prep-combo">
+    <input class="field-input" type="text" id="global-reporter" placeholder="e.g. Name" maxlength="60" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="prepList" aria-haspopup="listbox">
+    <svg class="prep-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    <div class="prep-list" id="prepList" role="listbox"></div>
   </div>
 </div>
 
@@ -136,7 +138,7 @@
       <div class="card-header"><span class="card-title">Report Info — MNO</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="9mno-reporter" value="Rizvi">
+          <input type="hidden" id="9mno-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="9mno-btn-n" onclick="setSt('9mno','Normal')">Normal</button>
@@ -170,7 +172,7 @@
       <div class="card-header"><span class="card-title">Report Info — IPTSP</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="9iptsp-reporter" value="Rizvi">
+          <input type="hidden" id="9iptsp-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="9iptsp-btn-n" onclick="setSt('9iptsp','Normal')">Normal</button>
@@ -261,7 +263,7 @@
       <div class="card-header"><span class="card-title">Report Info — MNO</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="1mno-reporter" value="Rizvi">
+          <input type="hidden" id="1mno-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="1mno-btn-n" onclick="setSt('1mno','Normal')">Normal</button>
@@ -295,7 +297,7 @@
       <div class="card-header"><span class="card-title">Report Info — IPTSP</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="1iptsp-reporter" value="Rizvi">
+          <input type="hidden" id="1iptsp-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="1iptsp-btn-n" onclick="setSt('1iptsp','Normal')">Normal</button>
@@ -360,7 +362,7 @@
   </div>
 
   <div class="card">
-    <div class="card-header"><span class="card-title">Source Breakdown — GP → RGI</span></div>
+    <div class="card-header"><span class="card-title">Source Breakdown — GP → TIL</span></div>
     <div class="card-body">
       <div class="src-grid" id="http-source-list"></div>
     </div>
@@ -370,7 +372,7 @@
     <div class="card-header"><span class="card-title">Report Info</span></div>
     <div class="card-body">
       <div class="field-stack">
-        <input type="hidden" id="http-reporter" value="Rizvi">
+        <input type="hidden" id="http-reporter">
         <div class="field-block"><label>Status</label>
           <div class="status-row">
             <button class="st-btn normal-on" id="http-btn-n" onclick="setSt('http','Normal')">Normal</button>
@@ -463,7 +465,7 @@
       <div class="card-header"><span class="card-title">Report Info — MNO</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="dlrmno-reporter" value="Rizvi">
+          <input type="hidden" id="dlrmno-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="dlrmno-btn-n" onclick="setSt('dlrmno','Normal')">Normal</button>
@@ -501,7 +503,7 @@
       <div class="card-header"><span class="card-title">Report Info — IPTSP</span></div>
       <div class="card-body">
         <div class="field-stack">
-          <input type="hidden" id="dlriptsp-reporter" value="Rizvi">
+          <input type="hidden" id="dlriptsp-reporter">
           <div class="field-block"><label>Status</label>
             <div class="status-row">
               <button class="st-btn normal-on" id="dlriptsp-btn-n" onclick="setSt('dlriptsp','Normal')">Normal</button>
@@ -648,7 +650,7 @@
       <div class="card-body">
         <div class="field-grid">
           <div class="field-block"><label>Report Type</label><input class="field-input" type="text" id="delay-fReportType-mno" value="Delay Report — MNO" placeholder="e.g. Delay Report"></div>
-          <input type="hidden" id="delay-fReporter-mno" value="Rizvi">
+          <input type="hidden" id="delay-fReporter-mno">
         </div>
         <div class="field-grid" style="margin-top:1rem;">
           <div class="field-block"><label>Status</label>
@@ -760,7 +762,7 @@
       <div class="card-body">
         <div class="field-grid">
           <div class="field-block"><label>Report Type</label><input class="field-input" type="text" id="delay-fReportType-iptsp" value="Delay Report — IPTSP" placeholder="e.g. Delay Report"></div>
-          <input type="hidden" id="delay-fReporter-iptsp" value="Rizvi">
+          <input type="hidden" id="delay-fReporter-iptsp">
         </div>
         <div class="field-grid" style="margin-top:1rem;">
           <div class="field-block"><label>Status</label>
