@@ -645,24 +645,27 @@
       <div class="op-cards" id="delay-opCards-mno"></div>
     </div>
 
+    <div class="card">
+      <div class="card-header"><span class="card-title">Report Info — MNO</span></div>
+      <div class="card-body">
+        <div class="field-stack">
+          <div class="field-block"><label>Status</label>
+            <div class="status-row">
+              <button class="st-btn normal-on" id="delaymno-btn-n" onclick="setSt('delaymno','Normal')">Normal</button>
+              <button class="st-btn" id="delaymno-btn-i" onclick="setSt('delaymno','Issue')">Issue</button>
+            </div>
+          </div>
+        </div>
+        <div id="delaymno-issue-box" style="margin-top:1rem;display:none;"><textarea class="field-input" id="delaymno-issue" placeholder="Issue details…" style="min-height:60px;resize:vertical;"></textarea></div>
+      </div>
+    </div>
+
     <div class="card" style="overflow:visible;">
       <div class="card-header"><span class="card-title">WhatsApp Report Card</span></div>
       <div class="card-body">
         <div class="field-grid">
           <div class="field-block"><label>Report Type</label><input class="field-input" type="text" id="delay-fReportType-mno" value="Delay Report — MNO" placeholder="e.g. Delay Report"></div>
           <input type="hidden" id="delay-fReporter-mno">
-        </div>
-        <div class="field-grid" style="margin-top:1rem;">
-          <div class="field-block"><label>Status</label>
-            <select class="field-input" id="delay-fStatus-mno" style="cursor:pointer;">
-              <option value="Normal">Normal</option>
-              <option value="Issue">Issue</option>
-            </select>
-          </div>
-          <div class="field-block" id="delay-fIssueGroup-mno" style="display:none;">
-            <label>Issue Description</label>
-            <input class="field-input" type="text" id="delay-fIssue-mno" placeholder="Describe the issue…">
-          </div>
         </div>
         <div class="field-grid" style="margin-top:1rem;">
           <div class="field-block">
@@ -688,6 +691,7 @@
             Copy Image
           </button>
           <button class="btn btn--outline btn--sm" id="delay-downloadImgBtn-mno" type="button">Download PNG</button>
+          <button class="btn btn--outline btn--sm" id="delay-copyTextBtn-mno" type="button">Copy Text</button>
         </div>
       </div>
     </div>
@@ -757,24 +761,27 @@
       <div class="op-cards" id="delay-opCards-iptsp"></div>
     </div>
 
+    <div class="card">
+      <div class="card-header"><span class="card-title">Report Info — IPTSP</span></div>
+      <div class="card-body">
+        <div class="field-stack">
+          <div class="field-block"><label>Status</label>
+            <div class="status-row">
+              <button class="st-btn normal-on" id="delayiptsp-btn-n" onclick="setSt('delayiptsp','Normal')">Normal</button>
+              <button class="st-btn" id="delayiptsp-btn-i" onclick="setSt('delayiptsp','Issue')">Issue</button>
+            </div>
+          </div>
+        </div>
+        <div id="delayiptsp-issue-box" style="margin-top:1rem;display:none;"><textarea class="field-input" id="delayiptsp-issue" placeholder="Issue details…" style="min-height:60px;resize:vertical;"></textarea></div>
+      </div>
+    </div>
+
     <div class="card" style="overflow:visible;">
       <div class="card-header"><span class="card-title">WhatsApp Report Card</span></div>
       <div class="card-body">
         <div class="field-grid">
           <div class="field-block"><label>Report Type</label><input class="field-input" type="text" id="delay-fReportType-iptsp" value="Delay Report — IPTSP" placeholder="e.g. Delay Report"></div>
           <input type="hidden" id="delay-fReporter-iptsp">
-        </div>
-        <div class="field-grid" style="margin-top:1rem;">
-          <div class="field-block"><label>Status</label>
-            <select class="field-input" id="delay-fStatus-iptsp" style="cursor:pointer;">
-              <option value="Normal">Normal</option>
-              <option value="Issue">Issue</option>
-            </select>
-          </div>
-          <div class="field-block" id="delay-fIssueGroup-iptsp" style="display:none;">
-            <label>Issue Description</label>
-            <input class="field-input" type="text" id="delay-fIssue-iptsp" placeholder="Describe the issue…">
-          </div>
         </div>
         <div class="field-grid" style="margin-top:1rem;">
           <div class="field-block">
@@ -800,6 +807,7 @@
             Copy Image
           </button>
           <button class="btn btn--outline btn--sm" id="delay-downloadImgBtn-iptsp" type="button">Download PNG</button>
+          <button class="btn btn--outline btn--sm" id="delay-copyTextBtn-iptsp" type="button">Copy Text</button>
         </div>
       </div>
     </div>

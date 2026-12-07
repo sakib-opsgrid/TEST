@@ -190,7 +190,7 @@ function applyThreshold1(prefix, clientTotals, clientBreakdown){
 
 // ── STATUS TOGGLE ─────────────────────────────────────────────────
 const statusMap={};
-['9mno','9iptsp','1mno','1iptsp','http','dlrmno','dlriptsp'].forEach(p=>{statusMap[p]='Normal';});
+['9mno','9iptsp','1mno','1iptsp','http','dlrmno','dlriptsp','delaymno','delayiptsp'].forEach(p=>{statusMap[p]='Normal';});
 
 function setSt(prefix,val){
   statusMap[prefix]=val;
@@ -939,9 +939,7 @@ function initDelayFor(which){
   document.getElementById(`delay-generateBtn-${which}`).addEventListener('click',()=>generateDelayCard(which));
   document.getElementById(`delay-copyImgBtn-${which}`).addEventListener('click',()=>captureDelayCard(which,false));
   document.getElementById(`delay-downloadImgBtn-${which}`).addEventListener('click',()=>captureDelayCard(which,true));
-  document.getElementById(`delay-fStatus-${which}`).addEventListener('change',function(){
-    document.getElementById(`delay-fIssueGroup-${which}`).style.display=this.value==='Issue'?'flex':'none';
-  });
+  document.getElementById(`delay-copyTextBtn-${which}`).addEventListener('click',e=>copyDelayText(which,e.currentTarget));
   document.getElementById(`delay-copyTableBtn-${which}`).addEventListener('click',()=>{
     if(delayState[which].data)copyDelayTable(delayState[which].data);
   });
@@ -1141,13 +1139,31 @@ function formatDT(d){const p=n=>String(n).padStart(2,'0');return `${d.getFullYea
 function formatDuration(ms){const s=Math.round(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);if(h>0)return`${h}h ${m%60}m`;if(m>0)return`${m}m ${s%60}s`;return`${s}s`;}
 function formatCardDT(d){const p=(n,l=2)=>String(n).padStart(l,'0');return `${MONTHS[d.getMonth()]} ${p(d.getDate())}, ${d.getFullYear()} @ ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.000`;}
 
+function copyDelayText(which,btn){
+  const reportType=(document.getElementById(`delay-fReportType-${which}`).value||'Delay Report').trim();
+  const reporter=document.getElementById(`delay-fReporter-${which}`).value||'—';
+  const prefix=`delay${which}`;
+  const status=statusMap[prefix]||'Normal';
+  const issue=document.getElementById(`${prefix}-issue`).value.trim();
+  const statusStr=status==='Normal'?'Normal':(issue||'—');
+  const fromVal=document.getElementById(`delay-fFrom-${which}`).value;
+  const toVal=document.getElementById(`delay-fTo-${which}`).value;
+  const period=`${fromVal?formatCardDT(new Date(fromVal)):'—'} - ${toVal?formatCardDT(new Date(toVal)):'—'}`;
+  const text=`${reportType},\n${period}\n\nReporter: ${reporter}\nStatus  : ${statusStr}`;
+  navigator.clipboard.writeText(text).then(()=>{
+    const orig=btn.textContent; btn.textContent='Copied ✓';
+    showToast('Copied — paste into WhatsApp');
+    setTimeout(()=>btn.textContent=orig,2000);
+  }).catch(()=>showToast('Copy failed — try again'));
+}
+
 function generateDelayCard(which){
   if(!delayState[which].data){showToast('No data loaded');return;}
   const{pivot,opArr,opTotals,delayTotals,delayKeys,grand}=delayState[which].data;
   const reportType=document.getElementById(`delay-fReportType-${which}`).value||'Delay Report';
   const reporter=document.getElementById(`delay-fReporter-${which}`).value||'—';
-  const status=document.getElementById(`delay-fStatus-${which}`).value;
-  const issueText=document.getElementById(`delay-fIssue-${which}`).value.trim();
+  const status=statusMap[`delay${which}`]||'Normal';
+  const issueText=document.getElementById(`delay${which}-issue`).value.trim();
   const fromVal=document.getElementById(`delay-fFrom-${which}`).value;
   const toVal=document.getElementById(`delay-fTo-${which}`).value;
   const fromStr=fromVal?formatCardDT(new Date(fromVal)):'—';
@@ -1269,6 +1285,11 @@ function resetDelay(which){
   initDelayDatetimes(which);
   document.getElementById(`delay-fromHint-${which}`).textContent='auto from CSV';
   document.getElementById(`delay-toHint-${which}`).textContent='auto from CSV';
+  statusMap[`delay${which}`]='Normal';
+  const sbn=document.getElementById(`delay${which}-btn-n`);if(sbn)sbn.className='st-btn normal-on';
+  const sbi=document.getElementById(`delay${which}-btn-i`);if(sbi)sbi.className='st-btn';
+  const sbx=document.getElementById(`delay${which}-issue-box`);if(sbx)sbx.style.display='none';
+  const sbt=document.getElementById(`delay${which}-issue`);if(sbt)sbt.value='';
   const zone=document.getElementById(`zone-delay${which}`);if(zone)zone.classList.remove('loaded');
   const status=document.getElementById(`status-delay${which}`);if(status){status.textContent='';status.className='upload-status';}
   showDelayScreen(which,'upload');
@@ -1430,7 +1451,7 @@ function resetAll(btn){
   // Datetimes
   ['9xxx','1xxx','http','dlr'].forEach(p=>initDT(p));
   // Statuses
-  ['9mno','9iptsp','1mno','1iptsp','http','dlrmno','dlriptsp'].forEach(p=>{
+  ['9mno','9iptsp','1mno','1iptsp','http','dlrmno','dlriptsp','delaymno','delayiptsp'].forEach(p=>{
     statusMap[p]='Normal';
     const bn=document.getElementById(`${p}-btn-n`);if(bn)bn.className='st-btn normal-on';
     const bi=document.getElementById(`${p}-btn-i`);if(bi)bi.className='st-btn';
