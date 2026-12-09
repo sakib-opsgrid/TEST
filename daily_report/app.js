@@ -1381,7 +1381,7 @@ function refreshBackup(){
     <div class="file-status-row">
       <div>
         <div class="file-status-name">${f.name}</div>
-        <div class="file-status-label">${f.label} · ${f.file?'<span class="file-status-ready">Ready</span>':'Not uploaded'}</div>
+        <div class="file-status-label">${f.label} · ${f.file?koofrLabel(f.name,f.file):'Not uploaded'}</div>
       </div>
       ${f.file?`<button class="btn btn--outline btn--sm" onclick="${i<2?'downloadReport9':'downloadReport1'}('${i%2===0?'mno':'iptsp'}')">⬇</button>`:''}
     </div>`).join('');
@@ -1402,6 +1402,115 @@ function downloadAllFiles(){
   if(available.length===0){showToast('No files uploaded yet');return;}
   available.forEach((f,i)=>setTimeout(()=>downloadRenamedCSV(f.file,f.name),i*400));
   showToast(`Downloading ${available.length} file(s)…`);
+}
+
+// ─────────────────────────── Upload to Koofr (WebDAV, straight from the browser) ───────────────────────────
+// NOTE: these credentials live in the page source — anyone who can open this page/repo can read them.
+const KOOFR_CONFIG={
+  username:'infozilliona2p@gmail.com',
+  appPassword:'4f7n8f2ndb38s3gk',            // leave '' to be asked once and remembered in this browser instead
+  davBase:'https://app.koofr.net/dav/Koofr',
+  folder:'A2P SMS Reports (9XX & 1XX)',
+  storageId:'3ab0d589-1423-473a-855d-44cb1f3e7225',
+  webFolderUrl:'https://app.koofr.net/app/storage/3ab0d589-1423-473a-855d-44cb1f3e7225?path=%2FA2P%20SMS%20Reports%20(9XX%20%26%201XX)'
+};
+const koofrState={};   // file name -> {file, status:'uploading'|'uploaded'|'error', msg}
+let koofrBusy=false;
+
+function koofrReset(){
+  Object.keys(koofrState).forEach(k=>delete koofrState[k]);
+  koofrBusy=false;
+  const b=document.getElementById('koofr-upload-btn'); if(b){b.disabled=false;b.textContent='⬆ Upload to Koofr';}
+  koofrMsg('');
+}
+function koofrLabel(name,file){
+  const st=koofrState[name];
+  if(st&&st.file===file){
+    if(st.status==='uploading') return '<span class="file-status-busy">Uploading…</span>';
+    if(st.status==='uploaded')  return '<span class="file-status-ready">Uploaded to Koofr</span>';
+    if(st.status==='error')     return '<span class="file-status-err">Upload failed — '+esc(st.msg||'error')+'</span>';
+  }
+  return '<span class="file-status-ready">Ready</span>';
+}
+function koofrMsg(html,kind){
+  const el=document.getElementById('koofr-msg'); if(!el) return;
+  if(!html){el.style.display='none';el.innerHTML='';el.className='koofr-msg';return;}
+  el.className='koofr-msg'+(kind?' '+kind:''); el.innerHTML=html; el.style.display='block';
+}
+function koofrPassword(){
+  let pw=KOOFR_CONFIG.appPassword;
+  if(!pw){ try{pw=localStorage.getItem('opshub_koofr_pw')||'';}catch(e){} }
+  if(!pw){
+    pw=(window.prompt('Koofr app password (saved in this browser only):')||'').trim();
+    if(pw){ try{localStorage.setItem('opshub_koofr_pw',pw);}catch(e){} }
+  }
+  return pw;
+}
+function koofrUrl(fileName){
+  return `${KOOFR_CONFIG.davBase}/${encodeURIComponent(KOOFR_CONFIG.folder)}/${encodeURIComponent(fileName)}`;
+}
+function koofrFolderUrl(){ return `${KOOFR_CONFIG.davBase}/${encodeURIComponent(KOOFR_CONFIG.folder)}/`; }
+function koofrError(kind,detail){ const e=new Error(detail); e.kind=kind; return e; }
+
+async function koofrPut(f,auth){
+  const send=()=>fetch(koofrUrl(f.name),{method:'PUT',headers:{'Authorization':auth,'Content-Type':'text/csv'},body:f.file});
+  let res;
+  try{ res=await send(); }
+  catch(e){ throw koofrError('cors','blocked by the browser (CORS / network)'); }
+  if(res.status===409||res.status===404){          // folder missing → create it once and retry
+    try{
+      const mk=await fetch(koofrFolderUrl(),{method:'MKCOL',headers:{'Authorization':auth}});
+      if(mk.ok||mk.status===405) res=await send();
+    }catch(e){ throw koofrError('cors','blocked by the browser (CORS / network)'); }
+  }
+  if(res.status===401||res.status===403) throw koofrError('auth','Koofr rejected the username / app password (HTTP '+res.status+')');
+  if(res.status===404||res.status===409) throw koofrError('folder','Koofr folder "'+KOOFR_CONFIG.folder+'" was not found (HTTP '+res.status+')');
+  if(!res.ok) throw koofrError('http','Koofr answered HTTP '+res.status+(res.statusText?' '+res.statusText:''));
+}
+
+function koofrBackupFiles(){
+  const d9=document.getElementById('9xxx-from-date').value, t9=document.getElementById('9xxx-from-time').value;
+  const d1=document.getElementById('1xxx-from-date').value, t1=document.getElementById('1xxx-from-time').value;
+  return [
+    {file:data9['mno_file'],  name:buildFileName('X9','M',d9,t9)},
+    {file:data9['iptsp_file'],name:buildFileName('X9','I',d9,t9)},
+    {file:data1['mno_file'],  name:buildFileName('X1','M',d1,t1)},
+    {file:data1['iptsp_file'],name:buildFileName('X1','I',d1,t1)},
+  ].filter(f=>f.file);
+}
+
+async function uploadAllToKoofr(){
+  if(koofrBusy) return;
+  const btn=document.getElementById('koofr-upload-btn');
+  const files=koofrBackupFiles();
+  if(!files.length){ showToast('No files uploaded yet'); return; }
+  const pw=koofrPassword();
+  if(!pw){ koofrMsg('<strong>Koofr upload cancelled</strong> — no app password was provided.','err'); return; }
+  const auth='Basic '+btoa(KOOFR_CONFIG.username+':'+pw);
+  koofrBusy=true; btn.disabled=true; btn.textContent='Uploading...'; koofrMsg('');
+  let ok=0; const failed=[]; let sawCors=false, sawAuth=false;
+  for(const f of files){
+    koofrState[f.name]={file:f.file,status:'uploading'}; refreshBackup();
+    try{ await koofrPut(f,auth); koofrState[f.name]={file:f.file,status:'uploaded'}; ok++; }
+    catch(err){
+      const short=err.kind==='cors'?'blocked by browser (CORS)':err.message;
+      koofrState[f.name]={file:f.file,status:'error',msg:short}; failed.push({name:f.name,err});
+      if(err.kind==='cors') sawCors=true; if(err.kind==='auth') sawAuth=true;
+    }
+    refreshBackup();
+  }
+  koofrBusy=false; btn.disabled=false; btn.textContent='⬆ Upload to Koofr';
+  if(!failed.length){
+    koofrMsg('<strong>Uploaded '+ok+' file'+(ok>1?'s':'')+' to Koofr</strong> — folder “'+esc(KOOFR_CONFIG.folder)+'”.','ok');
+    showToast('Uploaded '+ok+' file(s) to Koofr ✓');
+    return;
+  }
+  let html='<strong>'+failed.length+' of '+files.length+' file'+(files.length>1?'s':'')+' not uploaded to Koofr.</strong> ';
+  if(sawCors) html+='The browser blocked the request — Koofr’s WebDAV server does not allow direct uploads from this page (CORS), or there is no network. Nothing was changed on Koofr; use <em>Download All</em> and upload manually, or send the upload through a small proxy.';
+  else if(sawAuth) html+='Koofr rejected the login — check the account e-mail and the app password.';
+  else html+=failed.map(x=>esc(x.name)+': '+esc(x.err.message)).join('<br>');
+  koofrMsg(html,'err');
+  showToast(ok?'Some files failed to upload to Koofr':'Upload to Koofr failed');
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -1461,6 +1570,7 @@ function resetAll(btn){
   document.querySelectorAll('input[type=file]').forEach(f=>{f.value='';});
   // Backup
   const list=document.getElementById('save-file-list');if(list)list.innerHTML='';
+  if(typeof koofrReset==='function')koofrReset();
 
   if(btn){
     const orig=btn.textContent;btn.textContent='Done ✓';

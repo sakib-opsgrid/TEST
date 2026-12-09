@@ -934,3 +934,14 @@ body:not(.on-backup) .content{padding-bottom:4.5rem}   /* room so the floating p
   .prep-label{display:none}
   .prep-combo{width:150px;width:min(168px,calc(100vw - 48px))}
 }
+
+/* ── Drive Backup: Koofr upload ── */
+.folder-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.folder-cards .card { margin-bottom: 0; }
+@media (max-width: 640px) { .folder-cards { grid-template-columns: 1fr; } }
+.file-status-busy { color: var(--text-tertiary); font-weight: 600; }
+.file-status-err { color: var(--danger); font-weight: 600; }
+.koofr-msg { margin-top: 1rem; padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.78rem; line-height: 1.6; color: var(--text-secondary); background: var(--surface-2); }
+.koofr-msg.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+.koofr-msg.err { color: var(--danger); border-color: var(--danger); background: rgba(220,38,38,.06); }
+.koofr-msg strong { font-weight: 600; }

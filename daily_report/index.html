@@ -832,14 +832,24 @@
       <div id="save-file-list"></div>
       <div class="btn-row">
         <button class="btn btn--primary" onclick="downloadAllFiles()">⬇ Download All (4 files)</button>
+        <button class="btn btn--primary" id="koofr-upload-btn" type="button" onclick="uploadAllToKoofr()">⬆ Upload to Koofr</button>
       </div>
+      <div class="koofr-msg" id="koofr-msg" role="status" style="display:none;"></div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-header"><span class="card-title">Drive Folder</span></div>
-    <div class="card-body">
-      <a href="https://drive.google.com/drive/u/0/folders/1UmbAbuKVIX_aU7-h-GrQDQIabaByHR8H" target="_blank" class="btn btn--outline btn--sm">Open Drive Folder ↗</a>
+  <div class="folder-cards">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Drive Folder</span></div>
+      <div class="card-body">
+        <a href="https://drive.google.com/drive/u/0/folders/1UmbAbuKVIX_aU7-h-GrQDQIabaByHR8H" target="_blank" class="btn btn--outline btn--sm">Open Drive Folder ↗</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Koofr Folder</span></div>
+      <div class="card-body">
+        <a href="https://app.koofr.net/app/storage/3ab0d589-1423-473a-855d-44cb1f3e7225?path=%2FA2P%20SMS%20Reports%20(9XX%20%26%201XX)" target="_blank" rel="noopener" class="btn btn--outline btn--sm">Open Koofr Folder ↗</a>
+      </div>
     </div>
   </div>
 </div>
